@@ -7,7 +7,9 @@ ab, falls der Ticker im Ziel-Account bereits existiert.
 Aufruf (im venv, vom Repo-Root):
     python scripts/add_screenshot_positions.py [account]
 
-Ohne Argument wird der Account "main_broker" verwendet.
+Ohne Argument wird der Account "banque_populaire" verwendet. Existiert das
+Konto noch nicht in portfolio.json, wird es automatisch angelegt (leeres
+positions-Array) — alle 5 Positionen stammen laut Nutzer aus demselben Konto.
 """
 
 import sys
@@ -15,9 +17,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from src.delivery.portfolio_io import add_position_correction
+from src.delivery.portfolio_io import add_position_correction, portfolio_write_lock
 
-ACCOUNT = sys.argv[1] if len(sys.argv) > 1 else "main_broker"
+ACCOUNT = sys.argv[1] if len(sys.argv) > 1 else "banque_populaire"
+
+with portfolio_write_lock() as portfolio:
+    portfolio.setdefault("accounts", {}).setdefault(ACCOUNT, {"positions": []})
 
 # Ticker korrigiert auf echte Euronext-Paris-Symbole (yfinance-kompatibel):
 # Screenshot zeigte "SCHN"/"SGEF" fuer Schneider Electric/Vinci - das sind
